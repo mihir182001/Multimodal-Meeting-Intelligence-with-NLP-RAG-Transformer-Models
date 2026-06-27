@@ -1,0 +1,8 @@
+{
+  "action_precision": "80%",
+  "action_recall": "73%",
+  "action_f1": "77%",
+  "owner_precision": "100%",
+  "owner_recall": "93%",
+  "owner_f1": "97%"
+}
