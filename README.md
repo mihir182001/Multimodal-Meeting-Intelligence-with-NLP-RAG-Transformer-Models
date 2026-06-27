@@ -64,82 +64,66 @@ Evaluated on labelled business meeting transcripts:
 | Fine-tuned DistilBERT | Action item sentence classification | 85% | 81% | **0.83** |
 | LLM Extractor | Owner attribution accuracy | 100% | 93% | **0.97** |
 
----
-
 ## System Architecture
-Audio Input (.mp3 / .wav / .mp4)
 
-|
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        Streamlit UI                              │
+│          4 Pages · 5 Tabs · Sidebar Navigation                  │
+└────────────────────────────┬────────────────────────────────────┘
+                             │
+              ┌──────────────▼──────────────┐
+              │         Audio Input          │
+              │   .mp3 / .wav / .mp4 / .m4a │
+              └──────────────┬──────────────┘
+                             │
+              ┌──────────────▼──────────────┐
+              │      Groq Whisper API        │
+              │     whisper-large-v3         │
+              │  Transcript + Timestamps     │
+              └──────┬───────────────┬───────┘
+                     │               │
+       ┌─────────────▼───┐   ┌───────▼──────────────┐
+       │  LLaMA 3.3 70B  │   │    MFCC Pipeline      │
+       │  → Summary       │   │    → Voice Embeddings │
+       │  → Action Items  │   │    → Agglomerative    │
+       │  → Decisions     │   │      Clustering       │
+       │  → Sentiment     │   │    → Speaker Labels   │
+       └──────┬──────────┘   └───────┬───────────────┘
+              │                      │
+       ┌──────▼──────────────────────▼───────┐
+       │           NLP Analytics Layer        │
+       │  TextBlob Sentiment · TF-IDF Keywords│
+       │  Talk Time Analysis · Quality Scorer │
+       └──────┬───────────────────────┬───────┘
+              │                       │
+  ┌───────────▼──────┐   ┌────────────▼────────────┐
+  │  DistilBERT      │   │     FAISS Vector Index   │
+  │  Fine-tuned      │   │  sentence-transformers   │
+  │  Action Item     │   │  RAG-powered Q&A         │
+  │  Classifier      │   │  Chunk Retrieval         │
+  │  F1: 0.83        │   └────────────┬────────────┘
+  └───────────┬──────┘                │
+              │                       │
+  ┌───────────▼───────────────────────▼───────┐
+  │            Logistic Regression             │
+  │        Completion Risk Predictor           │
+  │               F1: 0.93                     │
+  └───────────────────────┬───────────────────┘
+                          │
+  ┌───────────────────────▼───────────────────┐
+  │             SQLite Database                │
+  │         SQLAlchemy ORM Layer               │
+  │   Meeting History · Search · Trends        │
+  └───────────────────────┬───────────────────┘
+                          │
+  ┌───────────────────────▼───────────────────┐
+  │              Export Layer                  │
+  │     JSON Download · Word (.docx) Report    │
+  └───────────────────────────────────────────┘
+```
 
-v
 
-Groq Whisper API (whisper-large-v3)
-
-|
-
-v
-
-Transcript + Word-level Timestamps
-
-|
-
-|
-
-|           |
-
-v           v
-
-MFCC        LLaMA 3.3 70B
-
-Speaker     Summary + Action
-
-Diarisation Items + Decisions
-
-|           |
-
-v           v
-
-Speaker     DistilBERT
-
-Labels      Fine-tuned
-
-Classifier
-
-|
-
-|
-
-|           |
-
-v           v
-
-TextBlob     FAISS Index
-
-Sentiment    sentence-transformers
-
-Analysis     RAG Pipeline
-
-|           |
-
-v           v
-
-TF-IDF       SQLite
-
-Keywords     Database
-
-|           |
-
-|___________|
-
-|
-
-v
-
-Streamlit UI
-
-(5 tabs + 4 pages + sidebar)
-
----
 
 ## NLP Techniques Used
 
@@ -156,65 +140,38 @@ Streamlit UI
 ---
 
 ## Project Structure
-meetiq/
 
+```
+MeetIQ/
 │
-
 ├── app/
-
 │   ├── main.py              # Streamlit UI — 4 pages, 5 tabs
-
 │   ├── transcriber.py       # Groq Whisper ASR pipeline
-
-│   ├── extractor.py         # LLM structured extraction
-
-│   ├── analytics.py         # Sentiment, talk time, TF-IDF
-
-│   ├── diariser.py          # MFCC speaker diarisation
-
-│   ├── rag.py               # FAISS vector index + RAG Q&A
-
-│   ├── predictor.py         # Logistic regression completion predictor
-
-│   ├── bert_extractor.py    # Fine-tuned DistilBERT classifier
-
-│   ├── scorer.py            # Meeting quality scorer + radar chart
-
-│   ├── database.py          # SQLite schema + CRUD
-
-│   ├── exporter.py          # Word document generation
-
+│   ├── extractor.py         # LLM structured extraction (summary, actions, decisions)
+│   ├── analytics.py         # Sentiment analysis, talk time, TF-IDF keywords
+│   ├── diariser.py          # MFCC-based real speaker diarisation
+│   ├── rag.py               # FAISS vector index + RAG question answering
+│   ├── predictor.py         # Logistic regression action item completion predictor
+│   ├── bert_extractor.py    # Fine-tuned DistilBERT action item classifier
+│   ├── scorer.py            # Meeting quality scorer + Plotly radar chart
+│   ├── database.py          # SQLite schema + CRUD operations
+│   ├── exporter.py          # Word (.docx) report generation
 │   ├── trends.py            # Cross-meeting analytics dashboard
-
-│   └── init.py
-
+│   └── __init__.py
 │
-
 ├── evals/
-
-│   ├── evaluate.py          # Precision/recall evaluation script
-
+│   ├── evaluate.py          # Precision / recall evaluation script
 │   └── results.json         # Saved evaluation results
-
 │
-
 ├── models/                  # Auto-generated on first run
-
-│   ├── bert_action_extractor/   # Fine-tuned DistilBERT (trained locally)
-
-│   └── completion_predictor.pkl # Logistic regression model
-
+│   ├── bert_action_extractor/   # Fine-tuned DistilBERT weights
+│   └── completion_predictor.pkl # Trained logistic regression model
 │
-
 ├── exports/                 # Auto-generated Word reports
-
 ├── .env.example             # API key template
-
-├── requirements.txt         # All dependencies
-
+├── requirements.txt         # All Python dependencies
 └── README.md
-
----
+```
 
 ## Quickstart
 
