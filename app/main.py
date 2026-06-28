@@ -39,6 +39,7 @@ st.sidebar.title("Meeting Summariser")
 st.sidebar.caption("AI-powered meeting intelligence")
 page = st.sidebar.radio("Navigate", [
     "Process Meeting",
+    "Live Meeting",
     "Meeting History",
     "Search Meetings",
     "Trends Dashboard"
@@ -404,3 +405,14 @@ elif page == "Trends Dashboard":
                 "duration_secs", "action_count", "at_risk_count"]],
             use_container_width=True
         )
+
+        st.subheader("Raw meeting data")
+        st.dataframe(
+            df[["filename", "processed_at", "sentiment",
+                "duration_secs", "action_count", "at_risk_count"]],
+            use_container_width=True
+        )
+
+elif page == "Live Meeting":
+    from live_meeting import render_live_meeting
+    render_live_meeting()
